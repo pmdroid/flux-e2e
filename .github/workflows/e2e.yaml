@@ -78,10 +78,11 @@ jobs:
           echo "✅ All required secrets are properly configured"
 
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Generate random string for Tailscale
         run: |
@@ -117,12 +118,14 @@ jobs:
           kubectl config use-context kind-flux-e2e
           kubectl cluster-info
 
-      - name: Install Helm and Cillium
-        run: |
-          echo "Setting up Helm..."
-          curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | DESIRED_VERSION=v3.21.4 bash
+      - name: Setup Helm
+        uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4.3.1
+        with:
+          version: v3.21.4
 
-          echo "Installing Cillium"
+      - name: Install Cilium
+        run: |
+          echo "Installing Cilium"
           APISERVER_IP=$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' flux-e2e-control-plane)
           echo "API Server IP: $APISERVER_IP"
 
@@ -149,9 +152,9 @@ jobs:
                --set nodePort.enabled=true
 
       - name: Install Flux CLI
-        run: |
-          curl -fsSL https://fluxcd.io/install.sh | sudo FLUX_VERSION=v2.9.5 bash
-          flux --version
+        uses: fluxcd/flux2/action@dd233c4fadef306a62b7893204f8e3817fecc2b2 # v2.9.5
+        with:
+          version: "2.9.5"
 
       - name: Create Kubernetes namespaces
         run: |
